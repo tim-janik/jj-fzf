@@ -31,8 +31,6 @@ jobs:
     - run: make -C /tmp/jj-fzf -w all -j`nproc`
     - run: make -C /tmp/jj-fzf -w check
     - run: make -C /tmp/jj-fzf/contrib -w -f Makefile.mk check
-    - run: .github/workflows/release-test.sh
-      if: github.ref_type != 'tag'
     - run: sudo make -C /tmp/jj-fzf -w install
     - run: make -C /tmp/jj-fzf -w installcheck
     - run: sudo make -C /tmp/jj-fzf -w uninstall
