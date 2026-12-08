@@ -4,8 +4,8 @@ all:
 SHELL		:= /usr/bin/env bash -o pipefail
 
 # == Version ==
-# Baked .version, else .version as git archive bakes it.
-version_info != grep -xm1 '^v\?[0-9][^$$]*' .version || git archive HEAD .version | tar -xOf -
+# Baked version.sh, else version.sh as git archive bakes it.
+version_info != bash version.sh
 TAG := $(word 1, $(version_info))
 version_date := $(wordlist 2, 4, $(version_info))
 version = $(patsubst v%,%,$(TAG))
@@ -17,7 +17,7 @@ version:
 	@echo "$(version)  $(version_date)"
 .PHONY: version
 ifeq ($(and $(version_micro),$(word 4, $(version_info))),)	# do we have any version?
-$(error Missing version information, need git describe or .version)
+$(error Missing version information, need git describe or version.sh)
 endif
 
 PREFIX		?= /usr/local
@@ -134,7 +134,7 @@ install: all
 	mkdir -p $(DESTDIR)$(PRJDIR)/doc $(DESTDIR)$(PRJDIR)/lib $(DESTDIR)$(BINDIR) $(DESTDIR)$(MANDIR)/man1
 	install -c $(PRJ_INSTALL_FILES) $(DESTDIR)$(PRJDIR)
 	install -c $(LIB_INSTALL_FILES) $(DESTDIR)$(PRJDIR)/lib
-	echo '$(version_info)' > $(DESTDIR)$(PRJDIR)/.version
+	bash version.sh -bake > $(DESTDIR)$(PRJDIR)/version.sh
 	install -c doc/jj-fzf.1 $(DESTDIR)$(PRJDIR)/doc
 	ln -sf ../../../$(LIBEXEC)/doc/jj-fzf.1 $(DESTDIR)$(MANDIR)/man1/
 	ln -sf ../$(LIBEXEC)/jj-fzf $(DESTDIR)$(BINDIR)/jj-fzf
@@ -170,14 +170,14 @@ apt-deps-install:
 	pandoc --version
 
 # == dist ==
-# DIST_VERSION overrides the release version, e.g. a nightly tag plus -g<hash>; dist bakes it into .version.
+# DIST_VERSION overrides the release version, e.g. a nightly tag plus -g<hash>; dist bakes it into version.sh.
 dist:
 	$(eval TAG := $(or $(DIST_VERSION),$(TAG)))
 	$(eval version_info := $(TAG) $(version_date))
 	$(eval distname := jj-fzf-$(version))
 	$(QECHO) MAKE $(distname).tar.zst
 	$Q git describe --dirty | grep -qve -dirty || echo -e "#\n# $@: WARNING: working tree is dirty\n#"
-	$Q rm -r -f artifacts/ && mkdir -p artifacts/ && echo '$(version_info)' > artifacts/.version
+	$Q rm -r -f artifacts/ && mkdir -p artifacts/ && bash version.sh -bake '$(DIST_VERSION)' > artifacts/version.sh && chmod +x artifacts/version.sh
 	$Q # Generate ChangeLog with ^^-prefixed records. Tab-indent commit bodies.
 	$Q # Kill trailing whitespaces. Compress multiple newlines.
 	$Q git log --abbrev=13 --date=short --first-parent HEAD	\
@@ -185,7 +185,8 @@ dist:
 	&& sed 's/^/	/; s/^	^^// ; s/[[:space:]]\+$$// '	-i artifacts/ChangeLog \
 	&& sed '/^\s*$$/{ N; /^\s*\n\s*$$/D }'			-i artifacts/ChangeLog
 	$Q # Generate and compress artifacts/jj-fzf-*.tar.zst
-	$Q git archive --prefix=$(distname)/ --add-file artifacts/ChangeLog --add-file artifacts/.version -o artifacts/$(distname).tar HEAD ':!.version'
+	$Q git archive --prefix=$(distname)/ --add-file artifacts/ChangeLog --add-file artifacts/version.sh -o artifacts/$(distname).tar HEAD ':!version.sh'
+	$Q rm artifacts/version.sh
 	$Q rm -f artifacts/$(distname).tar.zst && zstd --ultra -22 --rm artifacts/$(distname).tar && ls -lh artifacts/$(distname).tar.zst
 	$Q echo "Archive ready: artifacts/$(distname).tar.zst" | sed '1h; 1s/./=/g; 1p; 1x; $$p; $$x'
 CLEANDIRS += artifacts/
