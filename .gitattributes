@@ -1,2 +1,2 @@
-.version export-subst
+/version.sh export-subst text eol=lf
 /.git* export-ignore
