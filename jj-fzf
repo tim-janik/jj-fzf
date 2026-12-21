@@ -519,7 +519,12 @@ export -f jjfzf_set_revset
 if [ -v "RUN[${1-}]" ]; then
   KEY="$1" && CMD="${RUN[$KEY]}" ; shift
   if [[ "$CMD" =~ \{ ]] ; then
-    CIDS=( $(jjfzf_list_change_ids "${@-@}") )
+    CIDS=() && declare -A SEEN=()
+    for REV in "${@-@}" ; do	# keep argument order, {2} is the first argument
+      for CID in $(jjfzf_list_change_ids "$REV") ; do
+        [[ -v SEEN[$CID] ]] || { SEEN[$CID]=1; CIDS+=( "$CID" ); }
+      done
+    done
     test "${#CIDS[@]}" -lt 1 &&
       jjfzf_die "missing revisions for command: $KEY"
     # Placeholder replacements

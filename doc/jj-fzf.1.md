@@ -123,6 +123,7 @@
   Most commands can also be run directly from the command line. The supported
   commands are the same as the key bindings listed below (e.g., `abandon`,
   `squash`, etc.). The arguments are typically one or more commit or change IDs.
+  The first argument takes the place of the revision under the fzf pointer.
 
 # KEY BINDINGS
 

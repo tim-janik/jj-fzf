@@ -115,6 +115,27 @@ test-squash-branch()
 )
 TESTS+=( test-squash-branch )
 
+# Feature: on the command line, the first argument is the squash target,
+# whatever the graph order of the arguments.
+test-squash-arg-order()
+(
+  cd_new_repo
+  mkcommits A B
+  echo 'B-content' > f.txt && jj file track f.txt >$DEVERR 2>&1 && jj --no-pager describe -m B >$DEVERR 2>&1
+  jj --no-pager new -r A -m D >$DEVERR 2>&1 && echo 'D-content' > g.txt && jj file track g.txt >$DEVERR 2>&1 && jj --no-pager describe -m D >$DEVERR 2>&1
+  jj --no-pager new -m E >$DEVERR 2>&1
+  assert_commit_count $((2 + 4))
+  BCID=$(get_change_id B)	# bookmarks follow a squash, so check by change id
+  EDITOR=true jj-fzf squash B D >$DEVERR 2>&1 ||
+    die "jj-fzf squash failed with exit status $?"
+  assert_commit_count $((2 + 3))	# D squashed into B
+  test "$(jj --no-pager file show -r "$BCID" g.txt 2>&1)" == D-content ||
+    die "jj-fzf squash did not use the first argument B as target"
+  test "$(jj --no-pager file show -r "$BCID" f.txt 2>&1)" == B-content ||
+    die "jj-fzf squash altered the target content of B"
+)
+TESTS+=( test-squash-arg-order )
+
 # Feature: Alt-J injects a historic version of a revision as a new commit
 # before @, without affecting the working copy. Historic (hidden) commits are
 # identified by commit_id, so the injected commit restores the old description.
