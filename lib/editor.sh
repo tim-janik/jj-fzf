@@ -7,7 +7,6 @@ PREHASH="$(sha256sum "$1" 2>/dev/null)"
 
 # Determine original editor
 JJ_EDITOR="${JJFZF_EDITOR-}"
-jj --no-pager --ignore-working-copy config get ui.editor 2>/dev/null
 test -z "$JJ_EDITOR" &&
   JJ_EDITOR="$(jj --no-pager --ignore-working-copy config get ui.editor 2>/dev/null)"
 test -z "$JJ_EDITOR" &&
