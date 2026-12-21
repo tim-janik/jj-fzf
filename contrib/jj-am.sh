@@ -55,8 +55,8 @@ jj_commit()
   export JJ_TIMESTAMP="$DATE"
   test -z "$BODY" && NL='' || NL=$'\n\n'
   ARGS=(
-    --config-toml "user.name=\"$AUTHOR\""
-    --config-toml "user.email=\"$EMAIL\""
+    --config "user.name=\"$AUTHOR\""
+    --config "user.email=\"$EMAIL\""
     --message="$SUBJECT$NL$BODY"
   )
   # create commit

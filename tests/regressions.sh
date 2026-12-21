@@ -61,6 +61,29 @@ EOF
 )
 TESTS+=( test-describe-editor )
 
+# Regression: editor.sh hid ui.editor behind an empty JJ_EDITOR, and must
+# accept ui.editor as a string and as an array.
+test-describe-ui-editor()
+(
+  cd_new_repo
+  mkcommits A
+  cat > $TEMPD/edit-ui.sh <<\EOF
+#!/usr/bin/env bash
+printf 'ui.editor %s\n' "$1" > "$2"
+EOF
+  chmod +x $TEMPD/edit-ui.sh
+  jj config set --user ui.editor "$TEMPD/edit-ui.sh string"
+  jj-fzf describe A >$DEVERR 2>&1
+  test "$(jj --ignore-working-copy log --no-graph -T description -r A)" == 'ui.editor string' ||
+    { jj config unset --user ui.editor; die "jj-fzf describe ignored ui.editor as string"; }
+  jj config set --user ui.editor "[\"$TEMPD/edit-ui.sh\", \"array\"]"
+  jj-fzf describe A >$DEVERR 2>&1
+  jj config unset --user ui.editor
+  test "$(jj --ignore-working-copy log --no-graph -T description -r A)" == 'ui.editor array' ||
+    die "jj-fzf describe ignored ui.editor as array"
+)
+TESTS+=( test-describe-ui-editor )
+
 # Regression: jjfzf_config_quote with given prefix/postfix must surround the
 # quoted string, not place the prefix/postfix inside the double quotes.
 test-config-quote()

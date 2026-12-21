@@ -5,17 +5,18 @@ set -Eeuo pipefail #-x
 # File hash *before* editing
 PREHASH="$(sha256sum "$1" 2>/dev/null)"
 
-# Determine original editor
-JJ_EDITOR="${JJFZF_EDITOR-}"
-jj --no-pager --ignore-working-copy config get ui.editor 2>/dev/null
-test -z "$JJ_EDITOR" &&
-  JJ_EDITOR="$(jj --no-pager --ignore-working-copy config get ui.editor 2>/dev/null)"
-test -z "$JJ_EDITOR" &&
-  JJ_EDITOR="${VISUAL:-${EDITOR:-pico}}"
+# Determine original editor like jj does, ui.editor can be a string or an array
+test -n "${JJFZF_EDITOR-}" && export JJ_EDITOR="$JJFZF_EDITOR" || unset JJ_EDITOR
+EDITOR_CMD="$(jj --no-pager --ignore-working-copy config get ui.editor)"
+if [[ "$EDITOR_CMD" == \[* ]] ; then
+  mapfile -t -d '' EDITOR_ARGS < <(jj --no-pager --ignore-working-copy config list ui.editor -T 'value.as_string_list().join("\0")')
+else
+  read -r -a EDITOR_ARGS <<< "$EDITOR_CMD"
+fi
 
 # Edit files
 ERR=0
-$JJ_EDITOR "$@" || ERR=$?
+"${EDITOR_ARGS[@]}" "$@" || ERR=$?
 
 # Report "no-edit" as error
 if test $ERR == 0 ; then
